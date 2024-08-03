@@ -1,0 +1,23 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.10.34916.146
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Employee_management_database", "Employee_management_database.pyproj", "{73219B7F-231B-48C8-A1B7-DE1852B05719}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{73219B7F-231B-48C8-A1B7-DE1852B05719}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{73219B7F-231B-48C8-A1B7-DE1852B05719}.Release|Any CPU.ActiveCfg = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {953DDE79-8081-4439-886D-1C05FEB63BC5}
+	EndGlobalSection
+EndGlobal
