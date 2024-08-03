@@ -36,7 +36,7 @@
               "RelativeDocumentMoniker": "Employee_management_database.py",
               "ToolTip": "C:\\Users\\bande\\source\\repos\\Employee_management_database\\Employee_management_database.py",
               "RelativeToolTip": "Employee_management_database.py",
-              "ViewState": "AQIAANQAAAAAAAAAAAAgwAABAAAcAAAA",
+              "ViewState": "AQIAAOUAAAAAAAAAAAAswPAAAAAlAAAA",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.002457|",
               "WhenOpened": "2024-06-16T21:05:08.112Z",
               "EditorCaption": ""
@@ -49,7 +49,7 @@
               "RelativeDocumentMoniker": "Import_to_database.py",
               "ToolTip": "C:\\Users\\bande\\source\\repos\\Employee_management_database\\Import_to_database.py",
               "RelativeToolTip": "Import_to_database.py",
-              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAEAAAAAAAAA",
+              "ViewState": "AQIAAFMAAAAAAAAAAAAqwGIAAAAAAAAA",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.002457|",
               "WhenOpened": "2024-06-16T21:10:42.668Z",
               "EditorCaption": ""
@@ -62,7 +62,7 @@
               "RelativeDocumentMoniker": "shared.py",
               "ToolTip": "C:\\Users\\bande\\source\\repos\\Employee_management_database\\shared.py",
               "RelativeToolTip": "shared.py",
-              "ViewState": "AQIAAAAAAAAAAAAAAAAAACQAAAAAAAAA",
+              "ViewState": "AQIAABsAAAAAAAAAAAAAACAAAAAUAAAA",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.002457|",
               "WhenOpened": "2024-06-16T21:15:35.891Z",
               "EditorCaption": ""
@@ -75,9 +75,10 @@
               "RelativeDocumentMoniker": "Export_from_database.py",
               "ToolTip": "C:\\Users\\bande\\source\\repos\\Employee_management_database\\Export_from_database.py",
               "RelativeToolTip": "Export_from_database.py",
-              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAsAAAA9AAAA",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAkAAABSAAAA",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.002457|",
-              "WhenOpened": "2024-06-16T21:11:12.703Z"
+              "WhenOpened": "2024-06-16T21:11:12.703Z",
+              "EditorCaption": ""
             }
           ]
         }

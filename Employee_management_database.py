@@ -1,7 +1,7 @@
 import re
 import sqlite3
 import random
-from tkinter import Tk, Label, Entry, Button, Listbox, StringVar, messagebox, END, filedialog, Toplevel
+from tkinter import Tk, Label, Entry, Button, Listbox, StringVar, messagebox, END, filedialog, Toplevel, Scrollbar, BOTH, RIGHT, Y
 from shared import Employee
 from Import_to_database import import_employee_data as import_emp_data
 from Export_from_database import export_employees_to_txt
@@ -253,8 +253,17 @@ Button(root, text="Edit Employee", command=edit_employee).grid(row=7, column=1)
 Button(root, text="Import Employees", command=import_employee_data).grid(row=8, column=1)
 Button(root, text="Export Employees", command=export_employees).grid(row=9, column=1)
 
+# Create and place the Listbox with Scrollbar using grid
 employee_listbox = Listbox(root)
-employee_listbox.grid(row=11, column=0, columnspan=2, sticky='nsew')
+employee_listbox.grid(row=2, column=2, rowspan=2, columnspan=2, sticky="nswe")
+
+scrollbar = Scrollbar(root, orient="vertical", command=employee_listbox.yview)
+scrollbar.grid(row=0, column=3, rowspan=10, sticky="ns")
+employee_listbox.config(yscrollcommand=scrollbar.set)
+
+# Configure grid row and column weights
+root.grid_rowconfigure(0, weight=1)
+root.grid_columnconfigure(2, weight=1)
 
 # Update employee list on startup
 update_employee_list()

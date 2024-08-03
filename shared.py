@@ -1,68 +1,56 @@
 import sqlite3
 import random
-import sqlite3
-from typing import List
 
 conn = sqlite3.connect('employees.db')
 cursor = conn.cursor()
 
+# Create an Employee class to represent employee objects
 class Employee:
-    def __init__(self, name, ssn, phone, email, salary, employee_number=None, id=None):
-        self.id = id
+    def __init__(self, name, ssn, phone, email, salary, employee_id=None):
+        # Initialize employee attributes
         self.name = name
         self.ssn = ssn
         self.phone = phone
         self.email = email
         self.salary = salary
-        self.employee_number = employee_number
-
+        self.id = employee_id or self.generate_employee_id()
 
     def save_to_db(self):
-        conn = sqlite3.connect('employees.db')
-        cursor = conn.cursor()
-        cursor.execute('''
-            INSERT INTO employees (name, ssn, phone, email, salary, employee_number)
+        try:
+            cursor.execute('''
+            INSERT INTO employees (name, ssn, phone, email, salary, id)
             VALUES (?, ?, ?, ?, ?, ?)
-        ''', (self.name, self.ssn, self.phone, self.email, self.salary, self.employee_number))
-        conn.commit()
-        self.id = cursor.lastrowid  # Get the ID of the inserted row
-        conn.close()
+            ''', (self.name, self.ssn, self.phone, self.email, self.salary, self.id))
+            conn.commit()
+        except sqlite3.IntegrityError as e:
+            print(f"Error saving employee {self.name}: {e}")
 
     def delete_from_db(self):
         conn = sqlite3.connect('employees.db')
         cursor = conn.cursor()
-        cursor.execute('DELETE FROM employees WHERE id = ?', (self.id,))
+        cursor.execute('DELETE FROM employees WHERE employee_number = ?', (self.employee_number,))
         conn.commit()
         conn.close()
 
-    def update_in_db(self):
-        conn = sqlite3.connect('employees.db')
-        cursor = conn.cursor()
+    def update_in_db(self, cursor):
         cursor.execute('''
             UPDATE employees
-            SET name = ?, phone = ?, email = ?, salary = ?
-            WHERE id = ?
-        ''', (self.name, self.phone, self.email, self.salary, self.id))
+            SET name = ?, ssn = ?, phone = ?, email = ?, salary = ?
+            WHERE employee_number = ?
+        ''', (self.name, self.ssn, self.phone, self.email, self.salary, self.employee_number))
         conn.commit()
-        conn.close()
-        
-    @staticmethod
-    def get_all_employees():
-        cursor.execute('SELECT * FROM employees')
-        employees = []
-        for row in cursor.fetchall():
-            emp = Employee(*row)
-            employees.append(emp)
-        return employees
 
-    @staticmethod
-    def check_id_exists(employee_id):
-        try:
-            with sqlite3.connect('employees.db') as conn:
-                cursor = conn.cursor()
-                cursor.execute('SELECT id FROM employees WHERE id = ?', (employee_id,))
-                return cursor.fetchone() is not None
-        except sqlite3.Error as e:
-            print(f"Error checking employee ID {employee_id}: {e}")
-            return False
+    def generate_employee_id(self):
+        while True:
+            employee_id = random.randint(100, 999)
+            if not self.check_id_exists(employee_id):
+                return employee_id
+    
+    def check_id_exists(self, employee_id):
+        cursor.execute('SELECT id FROM employees WHERE id = ?', (employee_id,))
+        return cursor.fetchone() is not None
 
+def get_all_employees():
+    cursor.execute('SELECT name, ssn, phone, email, salary, id FROM employees')
+    rows = cursor.fetchall()
+    return [Employee(name, ssn, phone, email, salary, employee_id) for name, ssn, phone, email, salary, employee_id in rows]
