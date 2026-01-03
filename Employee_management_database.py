@@ -1,7 +1,6 @@
 import re
 import sqlite3
-import random
-from tkinter import Tk, Label, Entry, Button, Listbox, StringVar, messagebox, END, filedialog, Toplevel, Scrollbar, BOTH, RIGHT, Y
+from tkinter import Tk, Label, Entry, Button, Listbox, StringVar, messagebox, END, filedialog, Toplevel, Scrollbar
 from shared import Employee
 from Import_to_database import import_employee_data as import_emp_data
 from Export_from_database import export_employees_to_txt
@@ -19,7 +18,7 @@ CREATE TABLE IF NOT EXISTS employees (
     phone TEXT,
     email TEXT,
     salary REAL,
-    employee_number INTEGER
+    employee_number INTEGER UNIQUE
 )
 ''')
 conn.commit()
@@ -27,14 +26,9 @@ conn.commit()
 # Initialize the main window
 root = Tk()
 root.title("Employee Management Database")
-root.geometry("800x600")  # Set the window size to 800x600 pixels
+root.geometry("800x600")
 
 # Define helper functions
-def get_employee_count():
-    cursor.execute('SELECT COUNT(*) FROM employees')
-    count = cursor.fetchone()[0]
-    return count
-
 def get_valid_ssn(ssn):
     if re.match(r"^\d{3}-\d{2}-\d{4}$", ssn):
         cursor.execute('SELECT ssn FROM employees WHERE ssn = ?', (ssn,))
@@ -49,7 +43,7 @@ def get_valid_phone(phone):
     if re.match(r"^\d{3}-\d{3}-\d{4}$", phone):
         return True, ""
     else:
-        return False, "Invalid phone number format. Please enter using the example format."
+        return False, "Invalid phone number format. Please enter using the example format (###-###-####)."
 
 def get_valid_email(email):
     if re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email):
@@ -80,6 +74,10 @@ def add_employee():
     email = email_var.get()
     salary = salary_var.get()
 
+    if not name:
+        messagebox.showerror("Error", "Name is required.")
+        return
+
     valid_ssn, ssn_msg = get_valid_ssn(ssn)
     if not valid_ssn:
         messagebox.showerror("Error", ssn_msg)
@@ -95,14 +93,14 @@ def add_employee():
         messagebox.showerror("Error", email_msg)
         return
 
-    valid_salary, salary_msg = get_employee_salary(salary)
+    valid_salary, salary_value = get_employee_salary(salary)
     if not valid_salary:
-        messagebox.showerror("Error", salary_msg)
+        messagebox.showerror("Error", salary_value)
         return
 
     employee_number = get_next_employee_number(cursor)
-    emp = Employee(name, ssn, phone, email, salary_msg, employee_number)
-    emp.save_to_db(cursor)
+    emp = Employee(name, ssn, phone, email, salary_value, employee_number)
+    emp.save_to_db(cursor, conn)
     messagebox.showinfo("Success", "Employee added successfully!")
     
     # Clear input fields
@@ -122,13 +120,13 @@ def remove_employee():
         return
 
     selected_employee = employee_listbox.get(selection)
-    emp_id = int(selected_employee.split(" - ")[1])  # Extracting the ID from the listbox item
+    employee_number = int(selected_employee.split(" - ")[1])
 
-    cursor.execute('SELECT * FROM employees WHERE id = ?', (emp_id,))
+    cursor.execute('SELECT * FROM employees WHERE employee_number = ?', (employee_number,))
     employee = cursor.fetchone()
     if employee:
-        emp = Employee(*employee[1:])
-        emp.delete_from_db()
+        emp = Employee(employee[1], employee[2], employee[3], employee[4], employee[5], employee[6])
+        emp.delete_from_db(cursor, conn)
         messagebox.showinfo("Success", "Employee removed successfully.")
         update_employee_list()
     else:
@@ -142,15 +140,15 @@ def edit_employee():
         return
 
     selected_employee = employee_listbox.get(selection)
-    emp_id = selected_employee.split(" - ")[1]  # Extracting the ID from the listbox item
+    employee_number = int(selected_employee.split(" - ")[1])
 
-    cursor.execute('SELECT * FROM employees WHERE id = ?', (emp_id,))
+    cursor.execute('SELECT * FROM employees WHERE employee_number = ?', (employee_number,))
     employee = cursor.fetchone()
     if not employee:
         messagebox.showerror("Error", "Employee not found.")
         return
 
-    emp = Employee(*employee[1:])
+    emp = Employee(employee[1], employee[2], employee[3], employee[4], employee[5], employee[6])
     
     edit_window = Toplevel(root)
     edit_window.title("Edit Employee")
@@ -182,11 +180,25 @@ def edit_employee():
 
     def save_edits():
         emp.name = name_entry.get()
-        emp.ssn = ssn_entry.get()
+        new_ssn = ssn_entry.get()
         emp.phone = phone_entry.get()
         emp.email = email_entry.get()
-        emp.salary = float(salary_entry.get())
-        emp.update_in_db(cursor)
+        
+        try:
+            emp.salary = float(salary_entry.get())
+        except ValueError:
+            messagebox.showerror("Error", "Invalid salary format.")
+            return
+        
+        # Check if SSN changed and if new SSN is unique
+        if new_ssn != emp.ssn:
+            cursor.execute('SELECT ssn FROM employees WHERE ssn = ? AND employee_number != ?', (new_ssn, emp.employee_number))
+            if cursor.fetchone():
+                messagebox.showerror("Error", "SSN already exists.")
+                return
+        emp.ssn = new_ssn
+        
+        emp.update_in_db(cursor, conn)
         messagebox.showinfo("Success", "Employee details updated.")
         edit_window.destroy()
         update_employee_list()
@@ -195,35 +207,34 @@ def edit_employee():
 
 # Import employee data
 def import_employee_data():
-    file_path = filedialog.askopenfilename()
+    file_path = filedialog.askopenfilename(filetypes=[("Text files", "*.txt"), ("All files", "*.*")])
     if file_path:
-        employees = []
-        imported_employees = import_emp_data(file_path, employees, cursor)
-        if imported_employees:
-            employee_data = [(emp.name, emp.ssn, emp.phone, emp.email, emp.salary, get_next_employee_number(cursor)) for emp in imported_employees]
-            cursor.executemany('''
-                INSERT INTO employees (name, ssn, phone, email, salary, employee_number)
-                VALUES (?, ?, ?, ?, ?, ?)
-            ''', employee_data)
-            conn.commit()
-            messagebox.showinfo("Success", f"Imported {len(imported_employees)} employees.")
-            update_employee_list()
-        else:
-            messagebox.showerror("Error", "No employees were imported.")
+        try:
+            imported_count = import_emp_data(file_path, cursor, conn)
+            if imported_count > 0:
+                messagebox.showinfo("Success", f"Imported {imported_count} employees.")
+                update_employee_list()
+            else:
+                messagebox.showinfo("Info", "No new employees were imported.")
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to import employees: {str(e)}")
 
 # Export employee data to a text file
 def export_employees():
-    file_path = filedialog.asksaveasfilename(defaultextension=".txt")
+    file_path = filedialog.asksaveasfilename(defaultextension=".txt", filetypes=[("Text files", "*.txt"), ("All files", "*.*")])
     if file_path:
-        export_employees_to_txt(file_path, cursor)
-        messagebox.showinfo("Success", "Employees exported successfully.")
+        try:
+            export_employees_to_txt(file_path, cursor)
+            messagebox.showinfo("Success", "Employees exported successfully.")
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to export employees: {str(e)}")
 
 # Update employee listbox
 def update_employee_list():
     employee_listbox.delete(0, END)
-    cursor.execute('SELECT id, name, employee_number FROM employees ORDER BY id')
+    cursor.execute('SELECT name, employee_number FROM employees ORDER BY employee_number')
     for employee in cursor.fetchall():
-        employee_listbox.insert(END, f"{employee[1]} - {employee[2]}")
+        employee_listbox.insert(END, f"{employee[0]} - {employee[1]}")
 
 # Initialize input fields and buttons
 name_var = StringVar()
@@ -232,37 +243,40 @@ phone_var = StringVar()
 email_var = StringVar()
 salary_var = StringVar()
 
-Label(root, text="Name:").grid(row=0, column=0)
-Entry(root, textvariable=name_var).grid(row=0, column=1)
+Label(root, text="Name:").grid(row=0, column=0, padx=5, pady=5, sticky="e")
+Entry(root, textvariable=name_var, width=30).grid(row=0, column=1, padx=5, pady=5)
 
-Label(root, text="SSN:").grid(row=1, column=0)
-Entry(root, textvariable=ssn_var).grid(row=1, column=1)
+Label(root, text="SSN (###-##-####):").grid(row=1, column=0, padx=5, pady=5, sticky="e")
+Entry(root, textvariable=ssn_var, width=30).grid(row=1, column=1, padx=5, pady=5)
 
-Label(root, text="Phone:").grid(row=2, column=0)
-Entry(root, textvariable=phone_var).grid(row=2, column=1)
+Label(root, text="Phone (###-###-####):").grid(row=2, column=0, padx=5, pady=5, sticky="e")
+Entry(root, textvariable=phone_var, width=30).grid(row=2, column=1, padx=5, pady=5)
 
-Label(root, text="Email:").grid(row=3, column=0)
-Entry(root, textvariable=email_var).grid(row=3, column=1)
+Label(root, text="Email:").grid(row=3, column=0, padx=5, pady=5, sticky="e")
+Entry(root, textvariable=email_var, width=30).grid(row=3, column=1, padx=5, pady=5)
 
-Label(root, text="Salary:").grid(row=4, column=0)
-Entry(root, textvariable=salary_var).grid(row=4, column=1)
+Label(root, text="Salary:").grid(row=4, column=0, padx=5, pady=5, sticky="e")
+Entry(root, textvariable=salary_var, width=30).grid(row=4, column=1, padx=5, pady=5)
 
-Button(root, text="Add Employee", command=add_employee).grid(row=5, column=1)
-Button(root, text="Remove Employee", command=remove_employee).grid(row=6, column=1)
-Button(root, text="Edit Employee", command=edit_employee).grid(row=7, column=1)
-Button(root, text="Import Employees", command=import_employee_data).grid(row=8, column=1)
-Button(root, text="Export Employees", command=export_employees).grid(row=9, column=1)
+Button(root, text="Add Employee", command=add_employee, width=20).grid(row=5, column=0, columnspan=2, pady=5)
+Button(root, text="Remove Employee", command=remove_employee, width=20).grid(row=6, column=0, columnspan=2, pady=5)
+Button(root, text="Edit Employee", command=edit_employee, width=20).grid(row=7, column=0, columnspan=2, pady=5)
+Button(root, text="Import Employees", command=import_employee_data, width=20).grid(row=8, column=0, columnspan=2, pady=5)
+Button(root, text="Export Employees", command=export_employees, width=20).grid(row=9, column=0, columnspan=2, pady=5)
 
-# Create and place the Listbox with Scrollbar using grid
-employee_listbox = Listbox(root)
-employee_listbox.grid(row=2, column=2, rowspan=2, columnspan=2, sticky="nswe")
+# Employee List Label
+Label(root, text="Employee List:").grid(row=0, column=2, padx=5, pady=5, sticky="w")
+
+# Create and place the Listbox with Scrollbar
+employee_listbox = Listbox(root, width=40, height=20)
+employee_listbox.grid(row=1, column=2, rowspan=9, padx=5, pady=5, sticky="nsew")
 
 scrollbar = Scrollbar(root, orient="vertical", command=employee_listbox.yview)
-scrollbar.grid(row=0, column=3, rowspan=10, sticky="ns")
+scrollbar.grid(row=1, column=3, rowspan=9, sticky="ns")
 employee_listbox.config(yscrollcommand=scrollbar.set)
 
-# Configure grid row and column weights
-root.grid_rowconfigure(0, weight=1)
+# Configure grid row and column weights for responsiveness
+root.grid_rowconfigure(1, weight=1)
 root.grid_columnconfigure(2, weight=1)
 
 # Update employee list on startup
@@ -270,3 +284,6 @@ update_employee_list()
 
 # Run the main loop
 root.mainloop()
+
+# Close database connection when window closes
+conn.close()
